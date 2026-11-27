@@ -43,7 +43,7 @@ actor SafariAccessibility {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.25)
         guard let mainValue = value(app, kAXMainWindowAttribute), CFGetTypeID(mainValue) == AXUIElementGetTypeID() else {
-            throw RoutingFailure(message: "Safari's main window is not accessible.")
+            throw RoutingFailure(message: "Safari's main window is not accessible.", retryableBeforeSelection: true)
         }
         let main = unsafeBitCast(mainValue, to: AXUIElement.self)
         let deadline = ProcessInfo.processInfo.systemUptime + 5
@@ -288,7 +288,8 @@ actor SafariAccessibility {
         // Scan the front Safari window plus non-browser popup windows. Never search
         // other tabs/windows for a second page's Try AirPlay button.
         guard let mainValue = value(app, kAXMainWindowAttribute), CFGetTypeID(mainValue) == AXUIElementGetTypeID() else {
-            throw RoutingFailure(message: "Safari's main window is not accessible. Bring the streaming window forward and retry.")
+            throw RoutingFailure(message: "Safari's main window is not accessible. Bring the streaming window forward and retry.",
+                                 retryableBeforeSelection: true)
         }
         let main = unsafeBitCast(mainValue, to: AXUIElement.self)
         var roots = [main]

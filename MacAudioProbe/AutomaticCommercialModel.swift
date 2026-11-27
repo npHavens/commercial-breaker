@@ -250,7 +250,7 @@ final class AutomaticCommercialModel: ObservableObject {
         mutedSince = nil
         pickerRetryAfter = ProcessInfo.processInfo.systemUptime + 30
         task = nil
-        record("Picker unavailable before destination selection · playback left on " +
+        record("Handoff skipped before destination selection: \(failure.message) · playback left on " +
                (phase == .watchingTV ? "TV" : "Mac with sound on") +
                ". Detection continues; retry eligible in 30 seconds after fresh confirmation" +
                (phase == .audibleMacAwaitingTV ? " or a new silent run" : ""))
@@ -291,7 +291,7 @@ final class AutomaticCommercialModel: ObservableObject {
         if let pickerRetryAfter, now >= pickerRetryAfter, task == nil {
             self.pickerRetryAfter = nil
             recorder.gemini.resetContext()
-            record("Picker retry ready · waiting for fresh confirmation or a new silent run")
+            record("Handoff retry ready · waiting for fresh confirmation or a new silent run")
         }
         if task == nil, let mutedSince, now - mutedSince >= 180 {
             if policy.localMuteLimitReached() {

@@ -6,10 +6,11 @@ cd -- "${0:A:h}/.." || exit 1
 
 typeset -A sources
 sources=(
+  active-user                 "ActiveUser"
   airplay-routing             "AirPlayRouteChoice"
   application-support         "SupportDirectory"
   audio-sample-clock          "AudioSampleClock"
-  automatic-commercial-model  "AirPlayRouteChoice AudioLevels AudioRecorderModel AudioSampleClock AudioTap AutomaticCommercialModel AutomaticCommercialPolicy FocusBounceRetry GeminiAudioBuffer GeminiConfirmation GeminiObservation GeminiRecovery MicrophoneInput RoutingModel SafariAccessibility SupportDirectory ViewingActivity"
+  automatic-commercial-model  "ActiveUser AirPlayRouteChoice AudioLevels AudioRecorderModel AudioSampleClock AudioTap AutomaticCommercialModel AutomaticCommercialPolicy FocusBounceRetry GeminiAudioBuffer GeminiConfirmation GeminiObservation GeminiRecovery MicrophoneInput RoutingModel SafariAccessibility SupportDirectory ViewingActivity"
   automatic-commercial-policy "GeminiConfirmation AutomaticCommercialPolicy"
   gemini-buffer               "GeminiAudioBuffer"
   gemini-confirmation         "GeminiConfirmation"
