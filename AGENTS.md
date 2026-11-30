@@ -29,7 +29,8 @@ This rule is a copy of the shared standard's, kept here for reviewers that read 
 ### Acting in other apps
 
 - Flag any change that lets automation click, type or press controls while an app other than Safari or Commercial Breaker is frontmost, or that weakens the check that stops a handoff when focus moves away. Acting in whatever app the user switched to can send input to the wrong place.
-  Safe path: stop the handoff and report it. Retry only after focus is confirmed back in Safari or Commercial Breaker.
+  Safe path: stop the handoff and report it, and press nothing until Safari is confirmed frontmost. Automatic mode may skip the handoff and keep running, then retry it as a new handoff after a fresh confirmation. That retry may bring Safari forward only when the Mac has had no keyboard, mouse or scroll input for 30 seconds; otherwise it waits.
+- Flag any change that brings Safari forward from another app within 30 seconds of keyboard, mouse or scroll input, except after a click in Commercial Breaker's own window.
 - Flag retries of an AirPlay selection whose outcome is unknown. A repeated selection can flip playback to the wrong device.
   Exception: picker rows that never appeared before any selection may be retried within a bounded limit.
 
