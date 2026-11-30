@@ -1,3 +1,71 @@
+# Review fixes for the active-user skip — v0.2.58
+
+- TV recovery after a failure, such as a handoff that failed after a destination press or
+  detection stopping, also leaves focus alone while someone is using another app. It
+  reports the failure instead, and Safari's AirPlay picker recovers by hand. Startup and
+  Stop follow a click in Commercial Breaker, which never defers, so they still bring
+  Safari forward.
+- The own-window check compares processes, not bundle identifiers: another build sharing
+  the identifier counts as another app.
+- A focus loss during the page-button press or the mouse fallback is skipped before any
+  selection like the other focus losses. A missing event-post permission still stops.
+- A skip is decided before the route starts, so it no longer writes a routing log that says
+  "stopped" with an earlier route's picker diagnostics.
+- "Focus moved away from Safari" now ends "No further control was pressed." instead of
+  "Stopped to avoid acting in another app", which read wrong in a skip.
+- The rule that a failure after a destination press loses its retry flags, so automatic mode
+  stops instead of pressing the destination again, is now a tested helper
+  (`RoutingFailure.surfaced`).
+- The check runs again just before Safari is forced forward through Accessibility, about a
+  second after the route starts, in case someone started typing in the meantime.
+- A skipped break leaves playback on the TV, so a later stop no longer runs a TV recovery
+  for it.
+- After a skipped return, breaks play with sound on the Mac until the TV return succeeds, as
+  they already did after a missing picker; the skip record now says so. Muting them needs its
+  own state, so the three-minute mute limit can't be re-armed on the same break.
+
+Live verification pending.
+
+# Commercial Breaker's own window never holds back a handoff — v0.2.57
+
+On November 29 a break confirmed 14 seconds after Start was skipped with "The Mac was used
+5 seconds ago with com.nohandsstack.skybox.audio-probe in front": the click on Start counted
+as someone working in another app. Bringing Safari forward from Commercial Breaker's own
+window is cooperative and is the path that already works, so the active-user check below
+now applies only to other apps. Nothing else changes.
+
+Live verification pending.
+
+# A handoff skips instead of taking focus while the Mac is in use — v0.2.56
+
+AirPlay breaks and returns need Safari in front to open its picker. When another app was in
+front, Commercial Breaker forced Safari forward through Accessibility, which took the
+keyboard from whoever was typing; when focus went back, the focus guard stopped the handoff
+and automatic mode turned off. With VS Code in front, 7 of 9 logged handoffs failed this way
+in October, and it stopped sessions again on November 26 (Chrome) and November 27 (VS Code,
+during a game on Prime Video).
+
+Now, when a break or return would bring Safari forward from another app and the Mac had
+keyboard, mouse or scroll input in the last 30 seconds, the handoff is skipped before any
+picker control is pressed. Automatic mode stays on through the existing pre-selection retry
+path: a skipped break leaves the TV playing, a skipped return leaves the Mac playing with
+sound on, detection continues, and the next attempt needs a fresh confirmation after 30
+seconds. An idle Mac still gets Safari brought forward. The idle time comes from
+`CGEventSource` and needs no Input Monitoring permission; input on other devices, such as a
+phone, doesn't count.
+
+Three failures that used to stop the session are skipped the same way when they happen
+before any destination is pressed: focus moving away from Safari, Safari's activation not
+being confirmed, and Safari's main window not yet being accessible. After a destination
+press any of them still stops, because the outcome is unknown. Startup and Stop's return to
+the TV follow a click in Commercial Breaker, so they still bring Safari forward.
+
+Live on November 29 (DIRECTV, TV via AirPlay): four handoffs were skipped and automatic mode
+kept running through each. A break with Chrome in front and a return with System Settings
+in front were skipped as intended, and one break was skipped when focus moved to Commercial
+Breaker mid-handoff. The fourth, with Commercial Breaker itself in front, is fixed in
+v0.2.57. Prompts, sample length, cadence and confirmation thresholds are unchanged.
+
 # One incomplete Gemini answer no longer stops detection — v0.2.55
 
 On November 15 two Mac playback sessions (v0.2.53) stopped detection mid-break, at 4:06 PM

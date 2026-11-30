@@ -43,7 +43,7 @@ actor SafariAccessibility {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.25)
         guard let mainValue = value(app, kAXMainWindowAttribute), CFGetTypeID(mainValue) == AXUIElementGetTypeID() else {
-            throw RoutingFailure(message: "Safari's main window is not accessible.")
+            throw RoutingFailure(message: "Safari's main window is not accessible.", retryableBeforeSelection: true)
         }
         let main = unsafeBitCast(mainValue, to: AXUIElement.self)
         let deadline = ProcessInfo.processInfo.systemUptime + 5
@@ -83,9 +83,11 @@ actor SafariAccessibility {
     private func activatePageButton(_ button: AXUIElement, pid: pid_t, mouse: Bool) async throws {
         guard mouse else { try press(button, pid: pid); return }
         try Task.checkCancellation()
-        guard CGPreflightPostEventAccess(),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-            throw RoutingFailure(message: "Safari must be foreground and event-post permission enabled. No mouse click sent.")
+        guard CGPreflightPostEventAccess() else {
+            throw RoutingFailure(message: "Event-post permission is not enabled. No mouse click sent.")
+        }
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            throw RoutingFailure(message: "Safari lost focus before mouse activation. No click sent.", retryableBeforeSelection: true)
         }
         guard let position = value(button, kAXPositionAttribute),
               let size = value(button, kAXSizeAttribute),
@@ -117,7 +119,7 @@ actor SafariAccessibility {
         up.setIntegerValueField(.mouseEventClickState, value: 1)
         try Task.checkCancellation()
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-            throw RoutingFailure(message: "Safari lost focus before mouse activation. No click sent.")
+            throw RoutingFailure(message: "Safari lost focus before mouse activation. No click sent.", retryableBeforeSelection: true)
         }
         // Use WindowServer's mouse-event path: process-directed events did not
         // open Safari's picker in the live test. Recheck the global hit target
@@ -126,7 +128,7 @@ actor SafariAccessibility {
         guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &finalHit) == .success,
               let finalHit, CFEqual(finalHit, button),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-            throw RoutingFailure(message: "AirPlay click target changed. No click sent.")
+            throw RoutingFailure(message: "AirPlay click target changed. No click sent.", retryableBeforeSelection: true)
         }
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)
@@ -232,10 +234,13 @@ actor SafariAccessibility {
         try press(controls[selected.id].element, pid: pid)
     }
 
+    /// Presses the page button or, from `choose`, a destination row. A focus loss here is
+    /// retryable only for the page button: `routeForAutomation` drops the flag once a
+    /// destination press was attempted.
     private func press(_ element: AXUIElement, pid: pid_t) throws {
         try Task.checkCancellation()
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-            throw RoutingFailure(message: "Safari lost focus during the scan. No control was pressed.")
+            throw RoutingFailure(message: "Safari lost focus during the scan. No control was pressed.", retryableBeforeSelection: true)
         }
         let result = AXUIElementPerformAction(element, kAXPressAction as CFString)
         guard result == .success else { throw RoutingFailure(message: "Accessibility press failed: \(result.rawValue). No coordinate-click fallback was attempted.") }
@@ -288,7 +293,8 @@ actor SafariAccessibility {
         // Scan the front Safari window plus non-browser popup windows. Never search
         // other tabs/windows for a second page's Try AirPlay button.
         guard let mainValue = value(app, kAXMainWindowAttribute), CFGetTypeID(mainValue) == AXUIElementGetTypeID() else {
-            throw RoutingFailure(message: "Safari's main window is not accessible. Bring the streaming window forward and retry.")
+            throw RoutingFailure(message: "Safari's main window is not accessible. Bring the streaming window forward and retry.",
+                                 retryableBeforeSelection: true)
         }
         let main = unsafeBitCast(mainValue, to: AXUIElement.self)
         var roots = [main]

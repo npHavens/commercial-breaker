@@ -156,6 +156,27 @@ import IOKit
         assert(events.list == ["stop capture", "route TV retry"], "\(events.list)")
         print("Stop and recovery passed")
 
+        // A break skipped before any selection, such as someone typing in another app, leaves
+        // the TV playing, keeps automatic mode on and waits out the retry.
+        let (skip, skipCapture, skipRouting, skipEvents) = makeModel(.airPlay)
+        skip.start()
+        try await waitUntil("watching TV") { skip.phase == .watchingTV }
+        skipEvents.list.removeAll()
+        skipRouting.failures = [RoutingFailure(message: "The Mac was used 4 seconds ago", retryableBeforeSelection: true)]
+        skipCapture.gemini.onConfirmed?(.commercialBreak)
+        try await waitUntil("the skipped break") { skip.history.contains("Handoff skipped") }
+        assert(skipEvents.list == ["route Mac"] && skip.phase == .watchingTV && skip.enabled, "\(skipEvents.list)")
+        assert(skip.history.contains("The Mac was used 4 seconds ago · playback left on TV"))
+        skipCapture.gemini.onConfirmed?(.commercialBreak)
+        try await Task.sleep(for: .milliseconds(200))
+        assert(skipEvents.list == ["route Mac"], "No second handoff before the retry wait ends")
+        // Playback never left the TV, so Stop has no route to recover.
+        skip.stopAndRecover()
+        try await waitUntil("stop") { !skip.busy }
+        assert(skipEvents.list == ["route Mac", "stop capture"], "No TV recovery: \(skipEvents.list)")
+        assert(skip.history.contains("no route change attempted"), skip.history)
+        print("Skipped break keeps automatic mode on passed")
+
         // In Mac playback mode silence only means nothing is playing.
         let (local, localCapture, _, localEvents) = makeModel(.mac)
         local.start()

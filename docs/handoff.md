@@ -81,20 +81,38 @@ Do not spawn agents unless requested. Keep changes focused and reviewable.
   stops on its own (see its changelog). Built signed from 0453dc5 on November 16 at
   `build/v0.2.55/Build/Products/Debug/Commercial Breaker.app`, with the same designated
   requirement as v0.2.54; 173 JavaScript, 47 Python and 14 native tests pass there. Launched
-  on November 21; no session has run on it yet.
-- Only the current and previous builds stay in `build/` (v0.2.55 and v0.2.54). Every build
+  on November 21; it ran live from November 22 to 27.
+- v0.2.56 skips an AirPlay break or return, instead of stopping, when it would bring Safari
+  forward from another app used in the last 30 seconds, or when focus moves away or Safari
+  isn't ready before any destination is pressed. Automatic mode keeps running and retries
+  after a fresh confirmation (see its changelog). Built signed from ea4b1b1 on November 27,
+  with the same designated requirement as v0.2.55; 15 native tests pass there. It ran live on
+  November 29 on DIRECTV in both modes. In TV via AirPlay, four handoffs were skipped and
+  automatic mode kept running through each; one of them, with Commercial Breaker itself in
+  front, is fixed in v0.2.57. Mac playback ran from 12:57 to 5:30 PM with 49 breaks muted
+  and no failures.
+- v0.2.57 stops counting Commercial Breaker's own window as another app (see its changelog).
+  Built signed from 48cea5b on November 30 with the same designated requirement; 15 native
+  tests pass there. Superseded by v0.2.58 before it ran.
+- v0.2.58 applies the review of PR #45: TV recovery after a failure also leaves focus alone
+  while someone is using another app, the own-window check compares processes, focus
+  losses inside the page-button press are skipped like the others, and the after-selection
+  rule is a tested helper (see its changelog). Built signed on November 30 with the same
+  designated requirement; 15 native tests pass there.
+- Two builds are kept: the current one and the last that ran live (v0.2.58 and v0.2.56). Every build
   shares one bundle identifier, so opening the app by name can launch any copy macOS knows
   about: on November 21 that opened v0.2.48. Older builds were moved to the Trash and
   unregistered from Launch Services that day. A new build retires the one two versions back
-  the same way. Until a newer build has run a live session, the fallback is v0.2.53, the
-  last one that has: it is in the Trash as `cb-build-v0.2.53`. Move it back to `build/`
-  and open it by its path.
+  the same way, except the last build that ran live, which stays as the fallback until a newer
+  build has run. v0.2.55 is in the Trash as `cb-build-v0.2.55`, and v0.2.57, which never ran,
+  as `cb-build-v0.2.57`. Until v0.2.58 has run a live session, the fallback is v0.2.56, which
+  ran on November 29. Open a build by its path.
 - The previous v0.2.46 build (from b1fa0aa, `build/mac-audio-oct26-rename/`) was
   verified on October 26: Nick ran it on a recorded DIRECTV game. The support folder
   migrated, macOS did not re-prompt for microphone, system audio or
   Accessibility, and an AirPlay break moved to the Mac and returned to TV.
-- The return to TV fails when another app, usually VS Code, is frontmost: see
-  Remaining issues. Keep Safari in front during AirPlay tests.
+- Since v0.2.56 an AirPlay break or return skips, and retries after 30 seconds, while
+  someone is using another app, instead of stopping: see Remaining issues.
 - Source Safari extension v0.2.22. Packaged automatic attachment/reload lifecycle
   still lacks explicit live verification. The short DIRECTV handoff rewind was
   accepted earlier; it was not separately confirmed in the October 26 test.
@@ -140,7 +158,13 @@ returning TV; local mode waits for program before rearming for another break.
 `RoutingModel.routeForAutomation(retryFocusBounce: true)`, used only by startup and Stop's
 TV recovery, retries its pre-selection steps once when the route began with this Commercial
 Breaker process frontmost, focus returned to it, and it remains foreground after a short
-wait (`FocusBounceRetry`, v0.2.52). Handoffs still stop on any focus loss. Startup
+wait (`FocusBounceRetry`, v0.2.52). No automatic route brings Safari forward from another
+app that had keyboard, mouse or scroll input in the last 30 seconds (`ActiveUser`, v0.2.56;
+TV recovery after a failure since v0.2.58). This Commercial Breaker process in front doesn't
+count (v0.2.57), so Startup and Stop still bring Safari forward. For a break or return, that
+case and any focus loss, unconfirmed Safari activation or inaccessible Safari window before a
+destination press skip the handoff through the pre-selection retry path below; after a
+destination press they still stop (`RoutingFailure.surfaced`). Startup
 verifies an already-selected TV and does not choose a destination. Missing picker rows before selection have a
 separate bounded retry policy; never treat an unknown post-selection result as
 safe to repeat.
@@ -246,15 +270,17 @@ Do not combine all of this into one rewrite.
 - Cost is not the current constraint: Nick reports Gemini usage costs only a few
   dollars. Prioritize accuracy/speed; retain one in-flight request for freshness.
 - Paramount/UFC relay workflow is preserved but not newly validated this session.
-- AirPlay handoffs need Safari frontmost. When another app is in front, macOS
-  refuses cooperative activation, the Accessibility fallback takes keyboard focus,
-  and the focus guard stops once that app regains focus, leaving playback on the
+- AirPlay handoffs need Safari frontmost. Before v0.2.56, with another app in front,
+  macOS refused cooperative activation, the Accessibility fallback took keyboard focus,
+  and the focus guard stopped once that app regained focus, leaving playback on the
   Mac. With VS Code frontmost, 7 of 9 logged handoffs failed (October 4, 11 and
-  26); all 5 with Chrome or Notion frontmost succeeded. When the Accessibility
-  press does not open the picker, the fallback mouse click also moves the pointer.
-  Low-priority fix in the backlog: keep automatic mode running, offer a one-click
-  "Back to TV" from a notification or the menu bar item (activating Commercial
-  Breaker makes cooperative activation succeed), then refocus the previous app.
+  26); all 5 with Chrome or Notion frontmost succeeded. Since v0.2.56 a handoff skips
+  while someone is using another app and retries after 30 seconds; an idle Mac still
+  gets Safari forced forward. Still open from the backlog: a one-click "Back to TV" from
+  a notification or the menu bar item (activating Commercial Breaker makes cooperative
+  activation succeed), and refocusing the previous app afterwards. When the
+  Accessibility press does not open the picker, the fallback mouse click also moves the
+  pointer.
 
 ## Local evidence and repository hygiene
 
