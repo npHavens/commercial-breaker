@@ -128,7 +128,7 @@ actor SafariAccessibility {
         guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &finalHit) == .success,
               let finalHit, CFEqual(finalHit, button),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-            throw RoutingFailure(message: "AirPlay click target changed. No click sent.")
+            throw RoutingFailure(message: "AirPlay click target changed. No click sent.", retryableBeforeSelection: true)
         }
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)

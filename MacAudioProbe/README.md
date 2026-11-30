@@ -16,6 +16,13 @@
 - The rule that a failure after a destination press loses its retry flags, so automatic mode
   stops instead of pressing the destination again, is now a tested helper
   (`RoutingFailure.surfaced`).
+- The check runs again just before Safari is forced forward through Accessibility, about a
+  second after the route starts, in case someone started typing in the meantime.
+- A skipped break leaves playback on the TV, so a later stop no longer runs a TV recovery
+  for it.
+- After a skipped return, breaks play with sound on the Mac until the TV return succeeds, as
+  they already did after a missing picker; the skip record now says so. Muting them needs its
+  own state, so the three-minute mute limit can't be re-armed on the same break.
 
 Live verification pending.
 

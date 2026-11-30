@@ -241,6 +241,9 @@ final class RoutingModel: ObservableObject {
         // Background AppKit activation is advisory. Use the Accessibility
         // permission already required by routing to request Safari foreground.
         // Never press a control until NSWorkspace independently confirms it.
+        // That request takes focus, so check again for someone who started using
+        // another app since the route began.
+        if let reason = activeUserDeferral() { throw RoutingFailure(message: reason, retryableBeforeSelection: true) }
         let result = try await accessibility.requestForeground(pid: pid)
         record("Safari Accessibility foreground request: \(result)")
         if try await waitForSafari(pid: pid, seconds: 2) { return pid }
@@ -258,10 +261,14 @@ final class RoutingModel: ObservableObject {
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
     }
 
-    /// Nil when Safari or this process is in front, or the Mac has been idle long enough.
+    /// Nil when no app, Safari or this process is in front, or the Mac has been idle long
+    /// enough. Reads the frontmost app once, so the answer and its message agree.
     private func activeUserDeferral() -> String? {
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" else { return nil }
-        return ActiveUser.deferral(frontmost: frontmostIdentity(), ownAppFrontmost: ownAppFrontmost(),
+        guard let front = NSWorkspace.shared.frontmostApplication else { return nil }
+        let safari = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Safari").first
+        guard front.processIdentifier != safari?.processIdentifier else { return nil }
+        return ActiveUser.deferral(frontmost: front.bundleIdentifier ?? "unknown",
+                                   ownAppFrontmost: front.processIdentifier == ProcessInfo.processInfo.processIdentifier,
                                    secondsSinceInput: ActiveUser.secondsSinceInput())
     }
 

@@ -170,8 +170,11 @@ import IOKit
         skipCapture.gemini.onConfirmed?(.commercialBreak)
         try await Task.sleep(for: .milliseconds(200))
         assert(skipEvents.list == ["route Mac"], "No second handoff before the retry wait ends")
+        // Playback never left the TV, so Stop has no route to recover.
         skip.stopAndRecover()
         try await waitUntil("stop") { !skip.busy }
+        assert(skipEvents.list == ["route Mac", "stop capture"], "No TV recovery: \(skipEvents.list)")
+        assert(skip.history.contains("no route change attempted"), skip.history)
         print("Skipped break keeps automatic mode on passed")
 
         // In Mac playback mode silence only means nothing is playing.

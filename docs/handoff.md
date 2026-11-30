@@ -103,8 +103,10 @@ Do not spawn agents unless requested. Keep changes focused and reviewable.
   shares one bundle identifier, so opening the app by name can launch any copy macOS knows
   about: on November 21 that opened v0.2.48. Older builds were moved to the Trash and
   unregistered from Launch Services that day. A new build retires the one two versions back
-  the same way; v0.2.55 is in the Trash as `cb-build-v0.2.55`. Until v0.2.58 has run a live
-  session, the fallback is v0.2.56, which ran on November 29. Open a build by its path.
+  the same way, except the last build that ran live, which stays as the fallback until a newer
+  build has run. v0.2.55 is in the Trash as `cb-build-v0.2.55`, and v0.2.57, which never ran,
+  as `cb-build-v0.2.57`. Until v0.2.58 has run a live session, the fallback is v0.2.56, which
+  ran on November 29. Open a build by its path.
 - The previous v0.2.46 build (from b1fa0aa, `build/mac-audio-oct26-rename/`) was
   verified on October 26: Nick ran it on a recorded DIRECTV game. The support folder
   migrated, macOS did not re-prompt for microphone, system audio or

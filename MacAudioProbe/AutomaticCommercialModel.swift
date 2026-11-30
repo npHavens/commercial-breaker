@@ -250,10 +250,13 @@ final class AutomaticCommercialModel: ObservableObject {
         mutedSince = nil
         pickerRetryAfter = ProcessInfo.processInfo.systemUptime + 30
         task = nil
+        // A skipped break leaves playback on the TV, where the last confirmed route put it,
+        // so a later stop has no route to recover.
+        if phase == .watchingTV { mayHaveChangedRoute = false }
         record("Handoff skipped before destination selection: \(failure.message) · playback left on " +
                (phase == .watchingTV ? "TV" : "Mac with sound on") +
                ". Detection continues; retry eligible in 30 seconds after fresh confirmation" +
-               (phase == .audibleMacAwaitingTV ? " or a new silent run" : ""))
+               (phase == .audibleMacAwaitingTV ? " or a new silent run. Breaks aren't muted until the TV return succeeds" : ""))
     }
 
     private func listen(source: AudioRecorderModel.Source, muted: Bool, id: UUID) async throws {
