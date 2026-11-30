@@ -61,6 +61,19 @@ struct FocusBounceRetryTests {
         // Focus lost to another app, or missing picker rows, are not this retry's to handle.
         r = await run([otherApp, nil]); assert(r == Run(result: otherApp.message, attempts: 1))
         r = await run([missingRows, nil]); assert(r == Run(result: missingRows.message, attempts: 1))
+
+        // Before a destination press, failures keep their flags so automatic mode can skip.
+        let before = RoutingFailure.surfaced(missingRows, selectionAttempted: false) as? RoutingFailure
+        assert(before?.retryableBeforeSelection == true && before?.message == missingRows.message)
+        // After one, a routing failure keeps its message but loses every retry flag, so a
+        // focus loss or missing picker during confirmation stops instead of pressing again.
+        let lostFocus = RoutingFailure(message: otherApp.message, retryableBeforeSelection: true,
+                                       focusReturnedToCommercialBreaker: true)
+        let after = RoutingFailure.surfaced(lostFocus, selectionAttempted: true) as? RoutingFailure
+        assert(after?.message == otherApp.message)
+        assert(after?.retryableBeforeSelection == false && after?.focusReturnedToCommercialBreaker == false)
+        // Cancellation passes through unchanged either way.
+        assert(RoutingFailure.surfaced(CancellationError(), selectionAttempted: true) is CancellationError)
         print("focus-bounce-retry: ok")
     }
 }

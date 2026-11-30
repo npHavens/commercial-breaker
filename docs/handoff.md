@@ -93,12 +93,17 @@ Do not spawn agents unless requested. Keep changes focused and reviewable.
   and no failures.
 - v0.2.57 stops counting Commercial Breaker's own window as another app (see its changelog).
   Built signed from 48cea5b on November 30 with the same designated requirement; 15 native
-  tests pass there. Not yet run live.
-- Only the current and previous builds are kept (v0.2.57 and v0.2.56). Every build
+  tests pass there. Superseded by v0.2.58 before it ran.
+- v0.2.58 applies the review of PR #45: TV recovery after a failure also leaves focus alone
+  while someone is using another app, the own-window check compares processes, focus
+  losses inside the page-button press are skipped like the others, and the after-selection
+  rule is a tested helper (see its changelog). Built signed on November 30 with the same
+  designated requirement; 15 native tests pass there.
+- Two builds are kept: the current one and the last that ran live (v0.2.58 and v0.2.56). Every build
   shares one bundle identifier, so opening the app by name can launch any copy macOS knows
   about: on November 21 that opened v0.2.48. Older builds were moved to the Trash and
   unregistered from Launch Services that day. A new build retires the one two versions back
-  the same way; v0.2.55 is in the Trash as `cb-build-v0.2.55`. Until v0.2.57 has run a live
+  the same way; v0.2.55 is in the Trash as `cb-build-v0.2.55`. Until v0.2.58 has run a live
   session, the fallback is v0.2.56, which ran on November 29. Open a build by its path.
 - The previous v0.2.46 build (from b1fa0aa, `build/mac-audio-oct26-rename/`) was
   verified on October 26: Nick ran it on a recorded DIRECTV game. The support folder
@@ -151,12 +156,13 @@ returning TV; local mode waits for program before rearming for another break.
 `RoutingModel.routeForAutomation(retryFocusBounce: true)`, used only by startup and Stop's
 TV recovery, retries its pre-selection steps once when the route began with this Commercial
 Breaker process frontmost, focus returned to it, and it remains foreground after a short
-wait (`FocusBounceRetry`, v0.2.52). A break or return never brings Safari forward from
-another app that had keyboard, mouse or scroll input in the last 30 seconds (`ActiveUser`,
-v0.2.56); Commercial Breaker's own window doesn't count (v0.2.57). That case, and focus
-moving away, Safari activation not confirmed or Safari's window not accessible before any
-destination press, skip the handoff through the pre-selection retry path below; after a
-destination press they still stop. Startup
+wait (`FocusBounceRetry`, v0.2.52). No automatic route brings Safari forward from another
+app that had keyboard, mouse or scroll input in the last 30 seconds (`ActiveUser`, v0.2.56;
+TV recovery after a failure since v0.2.58). This Commercial Breaker process in front doesn't
+count (v0.2.57), so Startup and Stop still bring Safari forward. For a break or return, that
+case and any focus loss, unconfirmed Safari activation or inaccessible Safari window before a
+destination press skip the handoff through the pre-selection retry path below; after a
+destination press they still stop (`RoutingFailure.surfaced`). Startup
 verifies an already-selected TV and does not choose a destination. Missing picker rows before selection have a
 separate bounded retry policy; never treat an unknown post-selection result as
 safe to repeat.

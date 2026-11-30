@@ -28,3 +28,14 @@ enum FocusBounceRetry {
         }
     }
 }
+
+extension RoutingFailure {
+    /// What `routeForAutomation` rethrows. Once a destination press was attempted, the route
+    /// is unknown: a later missing picker does not prove that the selection failed. A routing
+    /// failure then loses its retry flags, so automatic mode stops instead of pressing the
+    /// destination again. Before that press, and for any other error, `error` is unchanged.
+    static func surfaced(_ error: Error, selectionAttempted: Bool) -> Error {
+        guard selectionAttempted, let failure = error as? RoutingFailure else { return error }
+        return RoutingFailure(message: failure.message)
+    }
+}

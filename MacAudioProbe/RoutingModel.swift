@@ -64,8 +64,10 @@ final class RoutingModel: ObservableObject {
     /// Opening the picker from our own window can return focus to it (see
     /// `FocusBounceRetry`). With `retryFocusBounce`, used by startup and Stop's TV
     /// recovery, a route that began with Commercial Breaker in front runs its steps before
-    /// the selection at most twice; the selection itself runs once. Handoffs never retry,
-    /// and they leave focus alone while someone is using another app (`ActiveUser`).
+    /// the selection at most twice; the selection itself runs once. Handoffs never retry
+    /// here. No route brings Safari forward from another app while someone is using it
+    /// (`ActiveUser`); Startup and Stop follow a click in this window, and Commercial
+    /// Breaker in front never defers.
     /// Failures before any selection that leave playback where it was are marked
     /// `retryableBeforeSelection`, so automatic mode can skip the handoff and keep running.
     func routeForAutomation(from expected: String?, to target: String, retryFocusBounce: Bool) async throws {
@@ -78,12 +80,19 @@ final class RoutingModel: ObservableObject {
         guard !destination.isEmpty, source == nil || source?.isEmpty == false else {
             throw RoutingFailure(message: "Enter exact, nonempty AirPlay route labels before enabling automation.")
         }
+        // Decided before any logging or activation, so a skip leaves no routing log of its
+        // own; automatic mode records it. A focus-bounce retry can't answer differently: it
+        // runs only with Commercial Breaker in front, which never defers.
+        if let reason = activeUserDeferral() {
+            throw RoutingFailure(message: reason, retryableBeforeSelection: true)
+        }
         busy = true
         beginLog()
         defer { busy = false }
         var selectionAttempted = false
-        // Only a bounce back to where the route began is retried, and only for callers
-        // that just handled a click in this window; a handoff stops on any focus loss.
+        // Only a bounce back to where the route began is retried here, and only for callers
+        // that just handled a click in this window. Automatic mode skips a handoff on other
+        // focus losses before selection (`retryableBeforeSelection`) and stops after one.
         let startedFromOwnApp = ownAppFrontmost()
         var retrying = false
         mouseFallbackUsed = false
@@ -99,8 +108,7 @@ final class RoutingModel: ObservableObject {
                     retrying = true
                 },
                 attempt: {
-                    // Startup and Stop follow a click in this window, so only handoffs yield.
-                    let pid = try await self.prepareSafari(yieldToActiveUser: !retryFocusBounce)
+                    let pid = try await self.prepareSafari()
                     // The mouse fallback runs at most once per route, so the pre-selection
                     // steps press the page button at most three times.
                     let initial = try await self.availablePickerControls(
@@ -133,11 +141,7 @@ final class RoutingModel: ObservableObject {
         } catch {
             if !(error is CancellationError) { await recordDiagnostics("Picker diagnostic") }
             record(error is CancellationError ? "Automatic routing canceled." : "Automatic routing stopped: \(error.localizedDescription)")
-            if selectionAttempted, let failure = error as? RoutingFailure {
-                // A later missing picker does not prove that selection failed.
-                throw RoutingFailure(message: failure.message)
-            }
-            throw error
+            throw RoutingFailure.surfaced(error, selectionAttempted: selectionAttempted)
         }
     }
 
@@ -220,7 +224,7 @@ final class RoutingModel: ObservableObject {
         } catch { logError = error.localizedDescription }
     }
 
-    private func prepareSafari(yieldToActiveUser: Bool = false) async throws -> pid_t {
+    private func prepareSafari() async throws -> pid_t {
         try Task.checkCancellation()
         guard AXIsProcessTrusted() else { throw RoutingFailure(message: "Enable Accessibility permission for Commercial Breaker first.") }
         guard let safari = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Safari").first else {
@@ -228,10 +232,6 @@ final class RoutingModel: ObservableObject {
         }
         let pid = safari.processIdentifier
         if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { return pid }
-        if yieldToActiveUser, let reason = ActiveUser.deferral(
-            frontmost: frontmostIdentity(), secondsSinceInput: ActiveUser.secondsSinceInput()) {
-            throw RoutingFailure(message: reason, retryableBeforeSelection: true)
-        }
         record("Preparing Safari focus; current app: \(frontmostIdentity())")
         NSApp.yieldActivation(to: safari)
         let accepted = safari.activate(from: .current, options: [])
@@ -258,6 +258,13 @@ final class RoutingModel: ObservableObject {
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
     }
 
+    /// Nil when Safari or this process is in front, or the Mac has been idle long enough.
+    private func activeUserDeferral() -> String? {
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier != "com.apple.Safari" else { return nil }
+        return ActiveUser.deferral(frontmost: frontmostIdentity(), ownAppFrontmost: ownAppFrontmost(),
+                                   secondsSinceInput: ActiveUser.secondsSinceInput())
+    }
+
     private func frontmostIdentity() -> String {
         NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"
     }
@@ -278,7 +285,7 @@ final class RoutingModel: ObservableObject {
         try Task.checkCancellation()
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
             throw RoutingFailure(
-                message: "Focus moved away from Safari (frontmost: \(frontmostIdentity())). Stopped to avoid acting in another app.",
+                message: "Focus moved away from Safari (frontmost: \(frontmostIdentity())). No further control was pressed.",
                 retryableBeforeSelection: true,
                 focusReturnedToCommercialBreaker: ownAppFrontmost())
         }

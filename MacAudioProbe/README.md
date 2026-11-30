@@ -1,3 +1,24 @@
+# Review fixes for the active-user skip — v0.2.58
+
+- TV recovery after a failure, such as a handoff that failed after a destination press or
+  detection stopping, also leaves focus alone while someone is using another app. It
+  reports the failure instead, and Safari's AirPlay picker recovers by hand. Startup and
+  Stop follow a click in Commercial Breaker, which never defers, so they still bring
+  Safari forward.
+- The own-window check compares processes, not bundle identifiers: another build sharing
+  the identifier counts as another app.
+- A focus loss during the page-button press or the mouse fallback is skipped before any
+  selection like the other focus losses. A missing event-post permission still stops.
+- A skip is decided before the route starts, so it no longer writes a routing log that says
+  "stopped" with an earlier route's picker diagnostics.
+- "Focus moved away from Safari" now ends "No further control was pressed." instead of
+  "Stopped to avoid acting in another app", which read wrong in a skip.
+- The rule that a failure after a destination press loses its retry flags, so automatic mode
+  stops instead of pressing the destination again, is now a tested helper
+  (`RoutingFailure.surfaced`).
+
+Live verification pending.
+
 # Commercial Breaker's own window never holds back a handoff — v0.2.57
 
 On November 29 a break confirmed 14 seconds after Start was skipped with "The Mac was used
